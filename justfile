@@ -1,24 +1,18 @@
-# Coble Moduli Project - Computational Verification
-# Requires: sage, gap, z3 (via uv)
 
 export PYTHONPATH := "."
 export SAGE_PYTEST := "1"
 test_timing_dir := env_var_or_default("COBLE_RESEARCH_TEST_TIMING_DIR", justfile_directory() / ".cache/test_timings")
 
-# Show available recipes
+[private]
 default: _clean
     @just --list
 
+[private]
 uv-setup: _clean
     @echo "Setting up uv environment..."
     uv sync
 
-# Fetch external research tools (carat, VinbergsAlgorithmNF, vinal, polyhedral_common)
-# to their upstream LATEST. These are intentionally NOT git submodules: a submodule
-# pins a SHA, which rots (carat's pin was orphaned by an upstream history rewrite,
-# breaking recursive clones). Run after cloning the repo, and any time to refresh.
-# Set FRESH=1 to discard a local checkout (to trash) and re-clone — needed when a
-# checkout has diverged from upstream and cannot fast-forward.
+[private]
 fetch-externals:
     #!/usr/bin/env bash
     set -euo pipefail
@@ -107,10 +101,8 @@ _record-test-timing timing_dir label started_at finished_at duration_seconds exi
 
     print(f"{label} timing: {duration_seconds:.6f}s -> {history_path}")
 
-# ==============================================================================
-# Foundation Library
-# ==============================================================================
 
+[private]
 test: _clean
     #!/usr/bin/env bash
     set -euo pipefail
@@ -137,12 +129,14 @@ test: _clean
     just -f /home/dzack/ai/quality-control/justfile -d {{justfile_directory()}} test
     just _clean
 
+[private]
 test-ci: _clean
     #!/usr/bin/env bash
     set -euo pipefail
     cd {{justfile_directory()}}
     just test
 
+[private]
 test-spec-core-vertical-slice: _clean
     #!/usr/bin/env bash
     set -euo pipefail
@@ -160,6 +154,7 @@ test-spec-core-vertical-slice: _clean
         tests/category_specs/test_spec_core_constructor_specs.py \
         tests/category_specs/test_constructor_provenance.py
 
+[private]
 test-category-specs-obligations: _clean
     #!/usr/bin/env bash
     set -euo pipefail
@@ -170,6 +165,7 @@ test-category-specs-obligations: _clean
     trap cleanup EXIT
     sage -python -m pytest tests/category_specs/test_spec_obligations.py
 
+[private]
 category-specs-mypy-structural-report:
     #!/usr/bin/env bash
     set -euo pipefail
@@ -181,6 +177,7 @@ category-specs-mypy-structural-report:
         --work-dir "{{justfile_directory()}}/.cache/sage-mypy-plugin/consumer-structural" \
         --artifact-dir "{{justfile_directory()}}/reports/workstreams/category-specs-mypy-structural"
 
+[private]
 category-specs-mypy-structural-report-full:
     #!/usr/bin/env bash
     set -euo pipefail
@@ -193,18 +190,21 @@ category-specs-mypy-structural-report-full:
         --artifact-dir "{{justfile_directory()}}/reports/workstreams/category-specs-mypy-structural-full" \
         --all-consumer-modules
 
+[private]
 category-specs-mypy-ledger:
     #!/usr/bin/env bash
     set -euo pipefail
     cd {{justfile_directory()}}
     uv run --no-project python .agents/scripts/category_specs_mypy_error_ledger.py
 
+[private]
 category-specs-sage-stub-backlog:
     #!/usr/bin/env bash
     set -euo pipefail
     cd {{justfile_directory()}}
     uv run --no-project python .agents/scripts/category_specs_sage_stub_backlog.py
 
+[private]
 plan-validate:
     #!/usr/bin/env bash
     set -euo pipefail
@@ -214,12 +214,14 @@ plan-validate:
         {{justfile_directory()}}/.nimbalyst/trackers \
         {{justfile_directory()}}/.agents/plans/plan-dag.md
 
+[private]
 plan-progress-report:
     #!/usr/bin/env bash
     set -euo pipefail
     cd {{justfile_directory()}}
     uv run .agents/scripts/generate_card_progress_report.py --output .agents/plans/card-progress-report.md
 
+[private]
 next-tasks n="1":
     #!/usr/bin/env bash
     set -euo pipefail
@@ -227,14 +229,24 @@ next-tasks n="1":
     just --justfile {{justfile()}} plan-validate >/dev/null
     uv run .agents/scripts/generate_card_progress_report.py --next-outstanding-tasks "{{n}}"
 
+[private]
 paper-build:
     #!/usr/bin/env bash
     set -euo pipefail
     cd {{justfile_directory()}}/paper
     latexmk -xelatex -bibtex -interaction=nonstopmode -halt-on-error -file-line-error main.tex
 
+[private]
 paper-clean:
     #!/usr/bin/env bash
     set -euo pipefail
     cd {{justfile_directory()}}/paper
     latexmk -C main.tex
+
+[private]
+test-commit:
+    @ai-review-ci local-check --scope staged
+
+[private]
+test-push:
+    @ai-review-ci local-check --scope push

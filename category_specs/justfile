@@ -1,3 +1,4 @@
+[private]
 default: _clean-generated-artifacts
     @just --list
 
@@ -31,6 +32,7 @@ _clean-generated-artifacts:
         except OSError:
             pass
 
+[private]
 category-obligations: _clean-generated-artifacts
     #!/usr/bin/env bash
     set -euo pipefail
@@ -70,6 +72,7 @@ category-obligations: _clean-generated-artifacts
         exit 1
     fi
 
+[private]
 category-obligation-file test_file: _clean-generated-artifacts
     #!/usr/bin/env bash
     set -euo pipefail
@@ -81,6 +84,7 @@ category-obligation-file test_file: _clean-generated-artifacts
 
     sage "{{test_file}}"
 
+[private]
 check-abstract-redefinitions:
     #!/usr/bin/env python3
     from __future__ import annotations
@@ -337,6 +341,7 @@ check-abstract-redefinitions:
         f"across {len(provider_classes)} project method-provider classes."
     )
 
+[private]
 test: check-banned-spec-patterns check-constructor-name-inventory validate-super-categories category-obligations _clean-generated-artifacts
     #!/usr/bin/env bash
     set -euo pipefail
@@ -370,18 +375,21 @@ test: check-banned-spec-patterns check-constructor-name-inventory validate-super
             | sort
     )
 
+[private]
 check-banned-spec-patterns:
     #!/usr/bin/env bash
     set -euo pipefail
     cd {{justfile_directory()}}/..
     python3 category_specs/validators/banned_spec_patterns.py
 
+[private]
 check-constructor-name-inventory:
     #!/usr/bin/env bash
     set -euo pipefail
     cd {{justfile_directory()}}/..
     python3 category_specs/validators/constructor_name_inventory_validator.py
 
+[private]
 validate-super-categories:
     #!/usr/bin/env bash
     set -uo pipefail
